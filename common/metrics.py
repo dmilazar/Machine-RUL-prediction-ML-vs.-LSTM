@@ -24,7 +24,6 @@ def nasa_score(y_true, y_pred):
     s = np.where(d < 0, np.exp(-d / 13) - 1, np.exp(d / 10) - 1)
     return float(np.sum(s))
 
-
 # RMSE gives the typical error in cycles, and the NASA score shows whether the model makes dangerous late predictions.
 # Helper that reports both
 def evaluate(y_true, y_pred, name="model"):
