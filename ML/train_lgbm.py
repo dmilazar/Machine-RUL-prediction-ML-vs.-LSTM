@@ -88,32 +88,34 @@ def cross_validate(train, feats, n_splits=5):
     return int(np.mean(best_iters))
 
 
-"""Train the final model on ALL 100 training engines.
+
+def train_final(train, feats, n_estimators):
+    """Train the final model on ALL 100 training engines.
     Cross-validation gave the best number of trees (n_estimators),
     so no validation set or early stopping is needed here. We use every
     engine to learn as much as possible. This model is then scored once on the test set.
 
     fit(X, y): X = feature columns (inputs), y = RUL (the answer to learn)."""
-def train_final(train, feats, n_estimators):
     model = lgb.LGBMRegressor(**{**PARAMS, "n_estimators": n_estimators})
     model.fit(train[feats], train["RUL"])
     return model
 
 
-"""Chart shows which columns/features the model relied on most to predict RUL.
 
-Every tree is made of yes/no questions like "is s11_mean_10 > 47.9?" Each question 
-splits the rows into two groups and makes the predictions a bit more accurate.
-Gain is how much more accurate each question made them.
-LightGBM adds up the gain from every question that used each column, across all trees:
-    s11_mean_10  → used in many splits, each one fixed a lot of error → huge total gain
-    cycle        → useful                                             → medium gain
-    s6           → barely helped                                      → tiny gain
-    
-Why it's useful:
-    - It checks rolling features. If columns like s11_mean_10 and s4_mean_10 are at the top, ahead of the raw s11 and s4, that shows the smoothing helped.
-    - It shows which sensors matter."""
 def plot_importance(model, feats, top=20):
+    """Chart shows which columns/features the model relied on most to predict RUL.
+
+    Every tree is made of yes/no questions like "is s11_mean_10 > 47.9?" Each question 
+    splits the rows into two groups and makes the predictions a bit more accurate.
+    Gain is how much more accurate each question made them.
+    LightGBM adds up the gain from every question that used each column, across all trees:
+        s11_mean_10  → used in many splits, each one fixed a lot of error → huge total gain
+        cycle        → useful                                             → medium gain
+        s6           → barely helped                                      → tiny gain
+        
+    Why it's useful:
+        - It checks rolling features. If columns like s11_mean_10 and s4_mean_10 are at the top, ahead of the raw s11 and s4, that shows the smoothing helped.
+        - It shows which sensors matter."""
     imp = pd.Series(model.booster_.feature_importance("gain"), index=feats) # gets the total gain for every column and puts it in a Series with the column names,
     imp = imp.sort_values().tail(top) # sorts from smallest to largest and keeps the top 2
     plt.figure(figsize=(7, 6))

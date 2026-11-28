@@ -4,7 +4,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # project root,
 import pandas as pd
 from common.data_preprocessing import prepare, SETTING_COLS
 
-""" At each cycle, the model gets one row of sensor readings and has to guess the RUL from it. 
+
+def add_rolling_features(df, cols, windows=(5, 10)):
+    """At each cycle, the model gets one row of sensor readings and has to guess the RUL from it. 
     One reading on its own doesn't tell much, because sensors are noisy. 
     So we pick a window size (how far back to look) and add rolling (looking back at the last few cycles) 
     features, which are the mean and std of the last few cycles.
@@ -19,7 +21,6 @@ from common.data_preprocessing import prepare, SETTING_COLS
     ML models like random forest or XGBoost see one row at a time and have no memory of earlier cycles. 
     Rolling features put a summary of recent history into each row. 
     LSTM doesn't need this as much, because it reads sequences of cycles and remembers on its own."""
-def add_rolling_features(df, cols, windows=(5, 10)):
     df = df.sort_values(["unit", "cycle"]).copy()
     g = df.groupby("unit")[cols] # grup rows by machine unit, each unit gets all of its own rows (engine and all of it's cycles)
     new = []

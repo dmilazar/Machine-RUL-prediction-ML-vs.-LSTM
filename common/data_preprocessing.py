@@ -1,4 +1,3 @@
-
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -24,32 +23,30 @@ def load_data(subset="FD001", file_path: Path = DATA_DIR) -> pd.DataFrame:
 
 
 # BUILD target label Y - RUL labels for train
-""" 
-It adds a new column to the training dataset called RUL. Each value in this column is calculated by subtracting the 
-machine's current cycle from its last cycle (the failure point). If the result is above 125, it is capped at 125; otherwise, 
-the actual value is kept. That way, the model learns to predict the remaining useful life of each engine, 
-but it doesn't have to distinguish between very high RUL values that are not meaningful for prediction.
-
-Capping to 125 is basically outlier removal. The model doesn't need to learn to predict RUL values above 125, 
-because the sensors don't change much early in an engine's life, so the model can't distinguish between RUL 300 and RUL 200 anyway.
-
-Every train engine runs until it fails, so the last cycle of each unit is the failure point. That gives RUL = max_cycle − cycle.
-Cap it at 125: early in an engine's life the sensors don't change, so asking the model to tell "RUL 300" from "RUL 200" is impossible noise. 
-
-Why 125 specifically. It's roughly where degradation becomes visible in the FD001 sensors, and it's the value most papers use.
-It's a modeling choice, not a law.
-
-We can build this label only because train engines run all the way to failure. Test engines are cut off early, which is why their labels come from RUL_FD001.txt
- 
-It builds the target label Y (what the model learns to predict) for the training data:
-   X (input): what the engine looks like right now, i.e. the sensor readings at that cycle
-   y (answer): how much life it had left at that moment
-
-HOW TO CALCULATE RUL:
-If an engine fails at cycle 192 and we're at cycle 150, then RUL = 192 − 150 = 42. At the failure cycle itself, RUL = 0.
-The cap doesn't detect degradation. It assumes that the last ~125 cycles of every engine are the degradation phase.
-"""
 def add_train_rul(train, cap=125):
+    """It adds a new column to the training dataset called RUL. Each value in this column is calculated by subtracting the 
+    machine's current cycle from its last cycle (the failure point). If the result is above 125, it is capped at 125; otherwise, 
+    the actual value is kept. That way, the model learns to predict the remaining useful life of each engine, 
+    but it doesn't have to distinguish between very high RUL values that are not meaningful for prediction.
+
+    Capping to 125 is basically outlier removal. The model doesn't need to learn to predict RUL values above 125, 
+    because the sensors don't change much early in an engine's life, so the model can't distinguish between RUL 300 and RUL 200 anyway.
+
+    Every train engine runs until it fails, so the last cycle of each unit is the failure point. That gives RUL = max_cycle − cycle.
+    Cap it at 125: early in an engine's life the sensors don't change, so asking the model to tell "RUL 300" from "RUL 200" is impossible noise. 
+
+    Why 125 specifically. It's roughly where degradation becomes visible in the FD001 sensors, and it's the value most papers use.
+    It's a modeling choice, not a law.
+
+    We can build this label only because train engines run all the way to failure. Test engines are cut off early, which is why their labels come from RUL_FD001.txt
+    
+    It builds the target label Y (what the model learns to predict) for the training data:
+    X (input): what the engine looks like right now, i.e. the sensor readings at that cycle
+    y (answer): how much life it had left at that moment
+
+    HOW TO CALCULATE RUL:
+    If an engine fails at cycle 192 and we're at cycle 150, then RUL = 192 − 150 = 42. At the failure cycle itself, RUL = 0.
+    The cap doesn't detect degradation. It assumes that the last ~125 cycles of every engine are the degradation phase."""
     last_cycle = train.groupby("unit")["cycle"].transform("max") # finds each engine's last cycle (its failure point) and puts that value on every row of that engine
     train = train.copy()
     # add the RUL column to the train dataframe
